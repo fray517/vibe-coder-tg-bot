@@ -15,8 +15,11 @@ from database.db import get_all_tasks
 
 router = Router()
 
-# Заголовки для CSV (как в таблице)
-CSV_HEADERS = ["id", "text", "user", "created_at"]
+# Заголовки для CSV (как в таблице + дополнительные колонки)
+# В БД сейчас храним только id, text, user, created_at,
+# поэтому статус и категория будут пустыми (их можно заполнить позже,
+# когда появится логика работы со статусами и категориями).
+CSV_HEADERS = ["id", "text", "user", "created_at", "status", "category"]
 
 
 def format_task_line(row: tuple) -> str:
@@ -68,7 +71,12 @@ async def cmd_list_csv(message: Message) -> None:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(CSV_HEADERS)
-    writer.writerows(tasks)
+
+    # В БД пока нет колонок status и category, поэтому добавляем
+    # для них пустые значения в CSV.
+    for row in tasks:
+        task_id, text, user, created_at = row
+        writer.writerow([task_id, text, user, created_at, "", ""])
     buffer.seek(0)
     csv_bytes = buffer.getvalue().encode("utf-8-sig")  # BOM для Excel
 
